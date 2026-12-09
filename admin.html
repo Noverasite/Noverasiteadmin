@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Admin — NOVERASITE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body>
+  <!-- LAYAR LOGIN SUPABASE AUTHENTICATION -->
+  <section class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div class="auth-header">
+        <span class="auth-badge">AREA INTERNAL NOVERASITE</span>
+        <h1>Login Admin</h1>
+        <p>Masuk menggunakan akun anggota internal yang terdaftar di sistem.</p>
+      </div>
+
+      <form id="loginForm" class="form-grid">
+        <div class="form-group form-span-2">
+          <label for="loginEmail">Email Internal</label>
+          <input type="email" id="loginEmail" name="email" required autocomplete="email" placeholder="admin@noverasite.id" />
+        </div>
+        <div class="form-group form-span-2">
+          <label for="loginPassword">Kata Sandi</label>
+          <input type="password" id="loginPassword" name="password" required autocomplete="current-password" placeholder="Masukkan kata sandi" />
+        </div>
+        <div class="form-actions form-span-2">
+          <button type="submit" class="btn btn-primary" id="loginBtn" style="width:100%;">Masuk ke Dashboard</button>
+          <span class="form-feedback" id="loginFeedback" role="alert"></span>
+        </div>
+      </form>
+
+      <a href="index.html" class="auth-footer-link">&larr; Kembali ke Website Publik</a>
+    </div>
+  </section>
+
+  <!-- SHELL DASHBOARD ADMIN (HANYA TAMPIL SETELAH LOGIN VALID) -->
+  <div class="admin-shell" id="adminShell" style="display:none;">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="admin-sidebar" id="adminSidebar" aria-label="Menu Dashboard Admin">
+      <div class="sidebar-top">
+        <span class="sidebar-brand">NOVERASITE ADMIN</span>
+        <button type="button" class="sidebar-close" id="sidebarClose" aria-label="Tutup menu">&times;</button>
+      </div>
+
+      <nav class="sidebar-nav" id="adminMenuNav">
+        <button type="button" class="menu-btn active" data-menu="dashboard">1. Dashboard Utama</button>
+        <button type="button" class="menu-btn" data-menu="clients">2. Manajemen Klien</button>
+        <button type="button" class="menu-btn" data-menu="products">3. Katalog Produk &amp; Jasa</button>
+        <button type="button" class="menu-btn" data-menu="transactions">4. Manajemen Transaksi</button>
+        <button type="button" class="menu-btn" data-menu="stock">5. Manajemen Stok</button>
+        <button type="button" class="menu-btn" data-menu="finance">6. Keuangan</button>
+        <button type="button" class="menu-btn" data-menu="reports">7. Laporan</button>
+        <button type="button" class="menu-btn" data-menu="users">8. Manajemen Pengguna</button>
+        <button type="button" class="menu-btn" data-menu="settings">9. Pengaturan</button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <a href="index.html" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Lihat Website Publik</a>
+        <button type="button" class="btn btn-outline-purple btn-sm" id="logoutBtn">Keluar (Logout)</button>
+      </div>
+    </aside>
+
+    <div class="admin-main-wrap">
+      <header class="admin-topbar">
+        <div class="topbar-left">
+          <button type="button" class="menu-toggle-btn" id="menuToggleBtn" aria-label="Buka menu">&#9776;</button>
+          <h1 class="page-title" id="activeMenuTitle">Dashboard Utama</h1>
+        </div>
+        <div class="user-pill">
+          <strong id="adminUserName">Anggota Internal</strong>
+          <span id="adminUserRole">Staf</span>
+        </div>
+      </header>
+
+      <main class="admin-content">
+        <!-- 1. DASHBOARD UTAMA -->
+        <section class="menu-section active" id="menu-dashboard">
+          <div class="kpi-grid">
+            <article class="kpi-card">
+              <small>Total Klien</small>
+              <strong id="kpiClients">0</strong>
+            </article>
+            <article class="kpi-card">
+              <small>Total Produk &amp; Jasa</small>
+              <strong id="kpiProducts">0</strong>
+            </article>
+            <article class="kpi-card">
+              <small>Total Transaksi</small>
+              <strong id="kpiTransactions">0</strong>
+            </article>
+            <article class="kpi-card">
+              <small>Pendapatan Bersih</small>
+              <strong id="kpiRevenue">Rp 0</strong>
+            </article>
+          </div>
+
+          <div class="dashboard-split">
+            <div class="panel-card">
+              <div class="panel-head">
+                <h2>Grafik Penjualan</h2>
+              </div>
+              <div class="chart-box">
+                <canvas id="salesChart"></canvas>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>Aktivitas Terbaru</h3>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Waktu</th>
+                      <th>Aktivitas</th>
+                      <th>Nominal</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recentActivityBody">
+                    <tr><td colspan="3">Memuat aktivitas...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. MANAJEMEN KLIEN -->
+        <section class="menu-section" id="menu-clients">
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2 id="clientFormTitle">Tambah Klien Baru</h2>
+              <button type="button" class="btn btn-secondary btn-sm" id="resetClientBtn">Reset Form</button>
+            </div>
+            <form id="clientForm" class="form-grid">
+              <input type="hidden" id="clientId" name="id" />
+              <div class="form-group">
+                <label for="clientName">Nama Klien</label>
+                <input type="text" id="clientName" name="name" required placeholder="Nama lengkap klien" />
+              </div>
+              <div class="form-group">
+                <label for="clientBusiness">Nama Usaha / Toko</label>
+                <input type="text" id="clientBusiness" name="business_name" placeholder="Contoh: Toko Berkah Jaya" />
+              </div>
+              <div class="form-group">
+                <label for="clientPhone">No. WhatsApp / Telepon</label>
+                <input type="text" id="clientPhone" name="phone" placeholder="08xxxxxxxxxx" />
+              </div>
+              <div class="form-group">
+                <label for="clientEmail">Email</label>
+                <input type="email" id="clientEmail" name="email" placeholder="klien@email.com" />
+              </div>
+              <div class="form-group">
+                <label for="clientAddress">Alamat</label>
+                <input type="text" id="clientAddress" name="address" placeholder="Alamat klien" />
+              </div>
+              <div class="form-group">
+                <label for="clientNotes">Catatan</label>
+                <input type="text" id="clientNotes" name="notes" placeholder="Catatan layanan atau kebutuhan" />
+              </div>
+              <div class="form-actions form-span-2">
+                <button type="submit" class="btn btn-primary" id="saveClientBtn">Simpan Klien</button>
+                <span class="form-feedback" id="clientFeedback"></span>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3>Daftar Klien</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Nama Klien</th>
+                    <th>Usaha</th>
+                    <th>Kontak</th>
+                    <th>Riwayat Transaksi</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="clientsTableBody">
+                  <tr><td colspan="5">Memuat data klien...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel-card" id="clientHistoryPanel" style="display:none;">
+            <div class="panel-head">
+              <h3 id="clientHistoryTitle">Riwayat Transaksi Klien</h3>
+              <button type="button" class="btn btn-secondary btn-sm" id="closeClientHistoryBtn">Tutup</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Invoice</th>
+                    <th>Item</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="clientHistoryBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. KATALOG PRODUK DAN JASA -->
+        <section class="menu-section" id="menu-products">
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2 id="productFormTitle">Tambah Produk / Jasa</h2>
+              <button type="button" class="btn btn-secondary btn-sm" id="resetProductBtn">Reset Form</button>
+            </div>
+            <form id="productForm" class="form-grid">
+              <input type="hidden" id="productId" name="id" />
+              <input type="hidden" id="productImageUrl" name="image_url" />
+              <div class="form-group">
+                <label for="productName">Nama Produk / Jasa</label>
+                <input type="text" id="productName" name="name" required placeholder="Contoh: Paket Pembukuan UMKM" />
+              </div>
+              <div class="form-group">
+                <label for="productCategory">Kategori</label>
+                <input type="text" id="productCategory" name="category" required placeholder="Contoh: Jasa Administrasi" />
+              </div>
+              <div class="form-group">
+                <label for="productPrice">Harga (Rp)</label>
+                <input type="number" id="productPrice" name="price" min="0" step="100" required value="0" />
+              </div>
+              <div class="form-group">
+                <label for="productStatus">Status Tampil di Publik</label>
+                <select id="productStatus" name="is_active">
+                  <option value="true" selected>Aktif (Tampil di Website Publik)</option>
+                  <option value="false">Nonaktif (Disembunyikan)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="productTrackStock" name="track_stock" />
+                  <span>Gunakan sistem stok barang (matikan jika jasa/non-stok)</span>
+                </label>
+              </div>
+              <div class="form-group" id="stockFieldsGroup" style="display:none;">
+                <label for="productStockQty">Jumlah Stok Awal &amp; Batas Stok Menipis</label>
+                <div style="display:flex;gap:0.5rem;">
+                  <input type="number" id="productStockQty" name="stock_quantity" min="0" value="0" placeholder="Stok" />
+                  <input type="number" id="productMinAlert" name="min_stock_alert" min="0" value="5" placeholder="Batas menipis" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="productImageFile">Upload Foto Produk / Jasa</label>
+                <input type="file" id="productImageFile" accept="image/*" />
+                <img id="productImagePreview" class="preview-thumb" alt="Preview produk" style="display:none;" />
+              </div>
+              <div class="form-group form-span-2">
+                <label for="productDesc">Deskripsi</label>
+                <textarea id="productDesc" name="description" rows="3" placeholder="Jelaskan detail produk atau jasa..."></textarea>
+              </div>
+              <div class="form-actions form-span-2">
+                <button type="submit" class="btn btn-primary" id="saveProductBtn">Simpan Produk / Jasa</button>
+                <span class="form-feedback" id="productFeedback"></span>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3>Daftar Katalog Produk &amp; Jasa</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Foto</th>
+                    <th>Nama</th>
+                    <th>Kategori</th>
+                    <th>Harga</th>
+                    <th>Stok</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="productsTableBody">
+                  <tr><td colspan="7">Memuat katalog...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. MANAJEMEN TRANSAKSI -->
+        <section class="menu-section" id="menu-transactions">
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>Catat Transaksi Baru</h2>
+            </div>
+            <form id="transactionForm" class="form-grid">
+              <div class="form-group">
+                <label for="trxProduct">Pilih Produk / Jasa</label>
+                <select id="trxProduct" name="product_id" required>
+                  <option value="">-- Pilih Produk / Jasa --</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="trxClient">Pilih Klien (Opsional)</label>
+                <select id="trxClient" name="client_id">
+                  <option value="">-- Pelanggan Umum / Manual --</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="trxCustomerName">Nama Pelanggan</label>
+                <input type="text" id="trxCustomerName" name="customer_name" required placeholder="Nama pembeli / klien" />
+              </div>
+              <div class="form-group">
+                <label for="trxQty">Jumlah Pembelian</label>
+                <input type="number" id="trxQty" name="quantity" min="1" value="1" required />
+              </div>
+              <div class="form-group">
+                <label for="trxUnitPrice">Harga Satuan (Rp)</label>
+                <input type="number" id="trxUnitPrice" name="unit_price" min="0" step="100" value="0" required />
+              </div>
+              <div class="form-group">
+                <label for="trxTotal">Total Pembayaran (Rp)</label>
+                <input type="number" id="trxTotal" name="total_amount" min="0" step="100" value="0" readonly />
+              </div>
+              <div class="form-group">
+                <label for="trxMethod">Metode Pembayaran</label>
+                <select id="trxMethod" name="payment_method">
+                  <option value="Transfer Bank">Transfer Bank</option>
+                  <option value="Tunai">Tunai</option>
+                  <option value="QRIS / E-Wallet">QRIS / E-Wallet</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="trxStatus">Status Pembayaran</label>
+                <select id="trxStatus" name="payment_status">
+                  <option value="Lunas">Lunas</option>
+                  <option value="DP">DP</option>
+                  <option value="Belum Lunas">Belum Lunas</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="trxDate">Tanggal Transaksi</label>
+                <input type="date" id="trxDate" name="transaction_date" required />
+              </div>
+              <div class="form-group">
+                <label for="trxNotes">Catatan</label>
+                <input type="text" id="trxNotes" name="notes" placeholder="Catatan tambahan" />
+              </div>
+              <div class="form-actions form-span-2">
+                <button type="submit" class="btn btn-primary" id="saveTrxBtn">Simpan Transaksi</button>
+                <span class="form-feedback" id="trxFeedback"></span>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3>Riwayat Transaksi</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Invoice</th>
+                    <th>Pelanggan</th>
+                    <th>Item</th>
+                    <th>Qty</th>
+                    <th>Total</th>
+                    <th>Metode</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="transactionsTableBody">
+                  <tr><td colspan="8">Memuat transaksi...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. MANAJEMEN STOK -->
+        <section class="menu-section" id="menu-stock">
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>Catat Perubahan Stok (Stok Masuk / Keluar)</h2>
+            </div>
+            <form id="stockForm" class="form-grid">
+              <div class="form-group">
+                <label for="stockProduct">Produk Berbasis Stok</label>
+                <select id="stockProduct" name="product_id" required></select>
+              </div>
+              <div class="form-group">
+                <label for="stockType">Jenis Pergerakan</label>
+                <select id="stockType" name="movement_type" required>
+                  <option value="in">Stok Masuk (+)</option>
+                  <option value="out">Stok Keluar (-)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="stockQty">Jumlah</label>
+                <input type="number" id="stockQty" name="quantity" min="1" value="1" required />
+              </div>
+              <div class="form-group">
+                <label for="stockReason">Keterangan / Alasan</label>
+                <input type="text" id="stockReason" name="reason" placeholder="Contoh: Restock supplier atau koreksi" />
+              </div>
+              <div class="form-actions form-span-2">
+                <button type="submit" class="btn btn-primary" id="saveStockBtn">Update Stok</button>
+                <span class="form-feedback" id="stockFeedback"></span>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3>Stok Tersedia &amp; Peringatan Stok Menipis</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Produk</th>
+                    <th>Stok Tersedia</th>
+                    <th>Batas Menipis</th>
+                    <th>Status Stok</th>
+                  </tr>
+                </thead>
+                <tbody id="stockOverviewBody">
+                  <tr><td colspan="4">Memuat stok...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3>Riwayat Perubahan Stok</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Waktu</th>
+                    <th>Produk</th>
+                    <th>Jenis</th>
+                    <th>Jumlah</th>
+                    <th>Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody id="stockHistoryBody">
+                  <tr><td colspan="5">Memuat riwayat stok...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. KEUANGAN -->
+        <section class="menu-section" id="menu-finance">
+          <div class="kpi-grid">
+            <article class="kpi-card">
+              <small>Total Pemasukan</small>
+              <strong id="finIncome">Rp 0</strong>
+            </article>
+            <article class="kpi-card">
+              <small>Total Pengeluaran</small>
+              <strong id="finExpense">Rp 0</strong>
+            </article>
+            <article class="kpi-card">
+              <small>Keuntungan Bersih</small>
+              <strong id="finProfit">Rp 0</strong>
+            </article>
+            <article class="kpi-card">
+              <small>Jumlah Catatan</small>
+              <strong id="finCount">0</strong>
+            </article>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>Tambah Catatan Pemasukan / Pengeluaran</h2>
+            </div>
+            <form id="financeForm" class="form-grid">
+              <div class="form-group">
+                <label for="finType">Jenis</label>
+                <select id="finType" name="entry_type" required>
+                  <option value="income">Pemasukan</option>
+                  <option value="expense">Pengeluaran</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="finCategory">Kategori</label>
+                <input type="text" id="finCategory" name="category" required placeholder="Contoh: Operasional, Perlengkapan, Layanan" />
+              </div>
+              <div class="form-group">
+                <label for="finTitle">Judul / Keterangan</label>
+                <input type="text" id="finTitle" name="title" required placeholder="Deskripsi pemasukan atau pengeluaran" />
+              </div>
+              <div class="form-group">
+                <label for="finAmount">Nominal (Rp)</label>
+                <input type="number" id="finAmount" name="amount" min="0" step="100" required value="0" />
+              </div>
+              <div class="form-group">
+                <label for="finDate">Tanggal</label>
+                <input type="date" id="finDate" name="entry_date" required />
+              </div>
+              <div class="form-actions form-span-2">
+                <button type="submit" class="btn btn-primary" id="saveFinBtn">Simpan Catatan Keuangan</button>
+                <span class="form-feedback" id="finFeedback"></span>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3>Riwayat Keuangan</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Jenis</th>
+                    <th>Kategori</th>
+                    <th>Keterangan</th>
+                    <th>Nominal</th>
+                  </tr>
+                </thead>
+                <tbody id="financeTableBody">
+                  <tr><td colspan="5">Memuat data keuangan...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. LAPORAN -->
+        <section class="menu-section" id="menu-reports">
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>Pusat Laporan &amp; Ekspor Data</h2>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="reportType">Jenis Laporan</label>
+                <select id="reportType">
+                  <option value="sales">Laporan Penjualan &amp; Transaksi</option>
+                  <option value="stock">Laporan Stok Barang</option>
+                  <option value="finance">Laporan Keuangan</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="reportStartDate">Dari Tanggal</label>
+                <input type="date" id="reportStartDate" />
+              </div>
+              <div class="form-group">
+                <label for="reportEndDate">Sampai Tanggal</label>
+                <input type="date" id="reportEndDate" />
+              </div>
+              <div class="form-actions form-span-2">
+                <button type="button" class="btn btn-primary" id="generateReportBtn">Tampilkan Laporan</button>
+                <button type="button" class="btn btn-secondary" id="exportExcelBtn">Ekspor Excel (.xlsx)</button>
+                <button type="button" class="btn btn-secondary" id="exportPdfBtn">Ekspor PDF (.pdf)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3 id="reportPreviewTitle">Pratinjau Laporan</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="reportTable">
+                <thead id="reportTableHead"></thead>
+                <tbody id="reportTableBody">
+                  <tr><td>Pilih jenis laporan lalu klik Tampilkan Laporan.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. MANAJEMEN PENGGUNA -->
+        <section class="menu-section" id="menu-users">
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>Tambah / Daftarkan Profil Anggota Internal</h2>
+            </div>
+            <p>Pastikan akun email sudah dibuat di menu <strong>Authentication &rarr; Users</strong> Supabase, lalu masukkan User UID-nya di bawah untuk mengatur jabatan, hak akses, dan status akun.</p>
+            <form id="userProfileForm" class="form-grid">
+              <div class="form-group">
+                <label for="userUid">User UID (dari Supabase Auth)</label>
+                <input type="text" id="userUid" name="id" required placeholder="Contoh: 123e4567-e89b-12d3-a456-426614174000" />
+              </div>
+              <div class="form-group">
+                <label for="userFullName">Nama Anggota</label>
+                <input type="text" id="userFullName" name="full_name" required placeholder="Nama lengkap anggota" />
+              </div>
+              <div class="form-group">
+                <label for="userEmail">Email</label>
+                <input type="email" id="userEmail" name="email" required placeholder="anggota@noverasite.id" />
+              </div>
+              <div class="form-group">
+                <label for="userRoleTitle">Jabatan</label>
+                <input type="text" id="userRoleTitle" name="role_title" required placeholder="Contoh: Admin Operasional" />
+              </div>
+              <div class="form-group">
+                <label for="userAccessLevel">Hak Akses</label>
+                <select id="userAccessLevel" name="access_level">
+                  <option value="admin">Admin (Akses Penuh)</option>
+                  <option value="staff" selected>Staff (Operasional Harian)</option>
+                  <option value="viewer">Viewer (Lihat Data)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="userIsActive">Status Akun</label>
+                <select id="userIsActive" name="is_active">
+                  <option value="true" selected>Aktif</option>
+                  <option value="false">Nonaktif</option>
+                </select>
+              </div>
+              <div class="form-actions form-span-2">
+                <button type="submit" class="btn btn-primary" id="saveUserBtn">Simpan Anggota</button>
+                <span class="form-feedback" id="userFeedback"></span>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3>Daftar Anggota Internal</h3>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Nama</th>
+                    <th>Email</th>
+                    <th>Jabatan</th>
+                    <th>Hak Akses</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody">
+                  <tr><td colspan="6">Memuat pengguna...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. PENGATURAN -->
+        <section class="menu-section" id="menu-settings">
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>Pengaturan Perusahaan &amp; Website Publik</h2>
+            </div>
+            <form id="settingsForm" class="form-grid">
+              <input type="hidden" id="settingLogoUrl" name="logo_url" />
+              <div class="form-group">
+                <label for="setCompanyName">Nama Perusahaan</label>
+                <input type="text" id="setCompanyName" name="company_name" required />
+              </div>
+              <div class="form-group">
+                <label for="setTagline">Headline / Tagline Utama</label>
+                <input type="text" id="setTagline" name="tagline" required />
+              </div>
+              <div class="form-group">
+                <label for="setWa">Nomor WhatsApp (format 628...)</label>
+                <input type="text" id="setWa" name="whatsapp_number" required />
+              </div>
+              <div class="form-group">
+                <label for="setEmail">Email Perusahaan</label>
+                <input type="email" id="setEmail" name="email" required />
+              </div>
+              <div class="form-group form-span-2">
+                <label for="setAddress">Alamat Perusahaan</label>
+                <input type="text" id="setAddress" name="address" />
+              </div>
+              <div class="form-group form-span-2">
+                <label for="setAbout">Profil / Tentang Perusahaan</label>
+                <textarea id="setAbout" name="about_summary" rows="3"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="setVision">Visi</label>
+                <textarea id="setVision" name="vision" rows="2"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="setMission">Misi</label>
+                <textarea id="setMission" name="mission" rows="2"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="setGoals">Tujuan &amp; Keunggulan</label>
+                <textarea id="setGoals" name="goals" rows="2"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="setValues">Nilai Perusahaan</label>
+                <textarea id="setValues" name="values_text" rows="2"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="setIg">Link Instagram</label>
+                <input type="url" id="setIg" name="social_instagram" />
+              </div>
+              <div class="form-group">
+                <label for="setLi">Link LinkedIn</label>
+                <input type="url" id="setLi" name="social_linkedin" />
+              </div>
+              <div class="form-group">
+                <label for="setTt">Link TikTok</label>
+                <input type="url" id="setTt" name="social_tiktok" />
+              </div>
+              <div class="form-group">
+                <label for="setLogoFile">Upload Logo NOVERASITE</label>
+                <input type="file" id="setLogoFile" accept="image/*" />
+                <img id="setLogoPreview" class="preview-thumb" alt="Logo Perusahaan" style="display:none;" />
+              </div>
+              <div class="form-group form-span-2">
+                <label>Tampilan Bagian Website Publik</label>
+                <div style="display:flex;flex-wrap:wrap;gap:1.25rem;">
+                  <label class="checkbox-row"><input type="checkbox" id="setShowCatalog" name="show_catalog" checked /><span>Tampilkan Katalog</span></label>
+                  <label class="checkbox-row"><input type="checkbox" id="setShowPortfolio" name="show_portfolio" checked /><span>Tampilkan Portofolio</span></label>
+                  <label class="checkbox-row"><input type="checkbox" id="setShowTesti" name="show_testimonials" checked /><span>Tampilkan Testimoni</span></label>
+                </div>
+              </div>
+              <div class="form-actions form-span-2">
+                <button type="submit" class="btn btn-primary" id="saveSettingsBtn
