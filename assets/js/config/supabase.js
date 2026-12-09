@@ -1,0 +1,2 @@
+// NOVERASITE
+// Supabase Configuration
